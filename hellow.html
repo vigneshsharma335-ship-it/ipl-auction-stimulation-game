@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>IPL Auction Simulator</title>
+  <style>
+    body{
+      margin:0; 
+      font-family:Arial; 
+      background:#a4b9b8; 
+      color:rgb(255, 255, 255);
+    }
+    header{
+      background:#1c2541; 
+      padding:15px; 
+      text-align:center; 
+      font-size:26px; 
+      font-weight:bold;
+    }
+    .container{
+      display:grid; 
+      grid-template-columns: 1fr 2fr 1fr; 
+      height:60vh;
+    }
+    .panel{
+      padding:20px;
+      overflow-y:auto;
+    }
+    .player{
+      text-align:center;
+    }
+    .player h2{
+      font-size:28px;
+    }
+    .auction-stage{
+      text-align:center;
+    }
+    .price{
+      font-size:60px; 
+      color:#00ffcc; 
+      margin:20px 0;
+    }
+    .status{
+      font-size:24px; 
+      color:yellow;
+    }
+    button{
+      padding:12px 18px; 
+      margin:8px; 
+      font-size:16px; 
+      border:none; 
+      border-radius:8px; 
+      cursor:pointer;
+    }
+    .bidBtn{
+      background:#ff006e; 
+      color:white;
+    }
+    .team{
+      background:#1c2541; 
+      margin:10px 0; 
+      padding:10px; 
+      border-radius:10px;
+    }
+    .bottom-panel{
+      display:flex;
+      gap:20px;
+      padding:20px;
+      height:30vh;
+      overflow-y:auto;
+    }
+    .bottom-panel .panel{
+      flex:1;
+      background:#1c2541;
+      border-radius:10px;
+    }
+    h3{
+      margin-top:0;
+      text-align:center;
+      color:#00ffcc;
+    }
+    ul{
+      padding-left:20px;
+    }
+    .team-selector{
+      text-align:center; 
+      margin:10px;
+    }
+    select{
+      padding:8px 12px; 
+      font-size:16px; 
+      border-radius:6px;
+    }
+  </style>
+</head>
+<body>
+  <header>🏏 IPL Auction Simulator</header>
+
+  <!-- Team Selector -->
+  <div class="team-selector">
+    <label for="teamSelect">Show Team Players: </label>
+    <select id="teamSelect" onchange="showTeamPlayers()">
+      <option value="">--Select Team--</option>
+      <option value="MI">MI</option>
+      <option value="CSK">CSK</option>
+      <option value="RCB">RCB</option>
+      <option value="SRH">SRH</option>
+      <option value="KKR">KKR</option>
+      <option value="DC">DC</option>
+      <option value="GT">GT</option>
+      <option value="LSG">LSG</option>
+      <option value="PK">PK</option>
+      <option value="RR">RR</option>
+    </select>
+    <button onclick="clearTeamView()">Clear</button>
+  </div>
+
+  <div class="container">
+    <!-- PLAYER PANEL -->
+    <div class="panel player">
+      <h2 id="playerName">Virat Kohli</h2>
+      <p>Base Price: ₹<span id="basePrice">2</span> Cr</p>
+    </div>
+
+    <!-- AUCTION STAGE -->
+    <div class="panel auction-stage">
+      <div class="price">₹ <span id="currentBid">2.00</span> Cr</div>
+      <div class="status" id="status">Auction Started</div>
+
+      <!-- Team bid buttons -->
+      <button class="bidBtn" onclick="bid('RCB')">RCB Bid</button>
+      <button class="bidBtn" onclick="bid('MI')">MI Bid</button>
+      <button class="bidBtn" onclick="bid('CSK')">CSK Bid</button>
+      <button class="bidBtn" onclick="bid('KKR')">KKR Bid</button>
+      <button class="bidBtn" onclick="bid('DC')">DC Bid</button>
+      <button class="bidBtn" onclick="bid('SRH')">SRH Bid</button>
+      <button class="bidBtn" onclick="bid('GT')">GT Bid</button>
+      <button class="bidBtn" onclick="bid('LSG')">LSG Bid</button>
+      <button class="bidBtn" onclick="bid('PK')">PK Bid</button>
+      <button class="bidBtn" onclick="bid('RR')">RR Bid</button>
+    </div>
+
+    <!-- TEAM PANEL -->
+    <div class="panel">
+      <div class="team">MI Purse: ₹ <span id="MI">120</span> Cr</div>
+      <div class="team">CSK Purse: ₹ <span id="CSK">120</span> Cr</div>
+      <div class="team">RCB Purse: ₹ <span id="RCB">120</span> Cr</div>
+      <div class="team">SRH Purse: ₹ <span id="SRH">120</span> Cr</div>
+      <div class="team">KKR Purse: ₹ <span id="KKR">120</span> Cr</div>
+      <div class="team">DC Purse: ₹ <span id="DC">120</span> Cr</div>
+      <div class="team">GT Purse: ₹ <span id="GT">120</span> Cr</div>
+      <div class="team">LSG Purse: ₹ <span id="LSG">120</span> Cr</div>
+      <div class="team">PK Purse: ₹ <span id="PK">120</span> Cr</div>
+      <div class="team">RR Purse: ₹ <span id="RR">120</span> Cr</div>
+    </div>
+  </div>
+
+  <!-- Bottom Panels: Unsold & Team Squads -->
+  <div class="bottom-panel">
+    <div class="panel">
+      <h3>Unsold Players</h3>
+      <ul id="unsoldList"></ul>
+    </div>
+    <div class="panel">
+      <h3>Team Squads</h3>
+      <ul id="teamSquads"></ul>
+    </div>
+  </div>
+
+  <script>
+    const players = [
+  {name:"Virat Kohli", price:0.30},
+  {name:"MS Dhoni", price:0.30},
+  {name:"Rohit Sharma", price:0.30},
+  {name:"Jasprit Bumrah", price:0.30},
+  {name:"rajat patidar", price:0.30},
+  {name:"Devdutt Padikkal", price:0.30},
+  {name:"Tim David", price:0.30},
+  {name:"Jitesh Sharma", price:0.30},
+  {name:"Phil Salt", price:0.30},
+  {name:"Krunal Pandya", price:0.30},
+  {name:"Romario Shepherd", price:0.30},
+  {name:"Jacob Bethell", price:0.30},
+  {name:"Nuwan Thushara", price:0.30},
+  {name:"Bhuvneshwar Kumar", price:0.30},
+  {name:"Josh Hazlewood", price:0.30},
+  {name:"Yash Dayal", price:0.30},
+  {name:"Rasikh Salam Dar", price:0.30},
+  {name:"Abhinandan Singh", price:0.30},
+  {name:"Swapnil Singh", price:0.30},
+  {name:"Suyash Sharma", price:0.30},
+  {name:"Venkatesh Iyer", price:0.30},
+  {name:"Jacob Duffy", price:0.30},
+  {name:"Satvik Deswal", price:0.30},
+  {name:"Mangesh Yadav", price:0.30},
+  {name:"Jordan Cox", price:0.30},
+  {name:"Vicky Ostwal", price:0.30},
+  {name:"Vihaan Malhotra", price:0.30},
+  {name:"Kanishk Chouhan", price:0.30},
+  {name:"Hardik Pandya", price:0.30},
+  {name:"Suryakumar Yadav", price:0.30},
+  {name:"Trent Boult", price:0.30},
+  {name:"Shardul Thakur", price:0.30},
+  {name:"Tilak Varma", price:0.30},
+  {name:"Sherfane Rutherford", price:0.30},
+  {name:"Mitchell Santner", price:0.30},
+  {name:"Naman Dhir", price:0.30},
+  {name:"Ryan Rickelton", price:0.30},
+  {name:"Robin Minz", price:0.30},
+  {name:"AM Ghazanfar", price:0.30},
+  {name:"Ashwani Kumar", price:0.30},
+  {name:"Corbin Bosch", price:0.30},
+  {name:"Deepak Chahar", price:0.30},
+  {name:"Raghu Sharma", price:0.30},
+  {name:"Raj Angad Bawa", price:0.30},
+  {name:"Quinton de Kock", price:0.30},
+  {name:"Atharva Ankolekar", price:0.30},
+  {name:"Danish Malewar", price:0.30},
+  {name:"Mohammad Izhar", price:0.30},
+  {name:"Mayank Rawat", price:0.30},
+  {name:"Ruturaj Gaikwad", price:0.30},
+  {name:"Sanju Samson", price:0.30},
+  {name:"Shivam Dube", price:0.30},
+  {name:"Noor Ahmad", price:0.30},
+  {name:"Khaleel Ahmed", price:0.30},
+  {name:"Anshul Kamboj", price:0.30},
+  {name:"Gurjapneet Singh", price:0.30},
+  {name:"Dewald Brevis", price:0.30},
+  {name:"Nathan Ellis", price:0.30},
+  {name:"Jamie Overton", price:0.30},
+  {name:"Ayush Mhatre", price:0.30},
+  {name:"Ramakrishna Ghosh", price:0.30},
+  {name:"Urvil Patel", price:0.30},
+  {name:"Mukesh Choudhary", price:0.30},
+  {name:"Shreyas Gopal", price:0.30},
+  {name:"Kartik Sharma", price:0.30},
+  {name:"Prashant Veer", price:0.30},
+  {name:"Rahul Chahar", price:0.30},
+  {name:"Akeal Hosein", price:0.30},
+  {name:"Matt Henry", price:0.30},
+  {name:"Matthew Short", price:0.30},
+  {name:"Sarfaraz Khan", price:0.30},
+  {name:"Zak Foulkes", price:0.30},
+  {name:"Aman Khan", price:0.30},
+  {name:"Rovman Powell", price:0.30},
+  {name:"Sunil Narine", price:0.30},
+  {name:"Umran Malik", price:0.30},
+  {name:"Varun Chakaravarthy", price:0.30},
+  {name:"Rinku Singh", price:0.30},
+  {name:"Ajinkya Rahane", price:0.30},
+  {name:"Anukul Roy", price:0.30},
+  {name:"Harshit Rana", price:0.30},
+  {name:"Vaibhav Arora", price:0.30},
+  {name:"Ramandeep Singh", price:0.30},
+  {name:"Manish Pandey", price:0.30},
+  {name:"Angkrish Raghuvanshi", price:0.30},
+  {name:"Cameron Green", price:0.30},
+  {name:"Matheesha Pathirana", price:0.30},
+  {name:"Mustafizur Rahman", price:0.30},
+  {name:"Tejasvi Singh Dahiya", price:0.30},
+  {name:"Finn Allen", price:0.30},
+  {name:"Rachin Ravindra", price:0.30},
+  {name:"Tim Seifert", price:0.30},
+  {name:"Akash Deep", price:0.30},
+  {name:"Rahul Tripathi", price:0.30},
+  {name:"Sarthak Ranjan", price:0.30},
+  {name:"Daksh Kamra", price:0.30},
+  {name:"Prashant Solanki", price:0.30},
+  {name:"Kartik Tyagi", price:0.30},
+  {name:"KL Rahul", price:0.30},
+  {name:"Mitchell Starc", price:0.30},
+  {name:"Axar Patel", price:0.30},
+  {name:"Nitish Rana", price:0.30},
+  {name:"Kuldeep Yadav", price:0.30},
+  {name:"Tristan Stubbs", price:0.30},
+  {name:"Sameer Rizvi", price:0.30},
+  {name:"T Natarajan", price:0.30},
+  {name:"Mukesh Kumar", price:0.30},
+  {name:"Dushmantha Chameera", price:0.30},
+  {name:"Abishek Porel", price:0.30},
+  {name:"Ajay Mandal", price:0.30},
+  {name:"Ashutosh Sharma", price:0.30},
+  {name:"Karun Nair", price:0.30},
+  {name:"Madhav Tiwari", price:0.30},
+  {name:"Tripurana Vijay", price:0.30},
+  {name:"Vipraj Nigam", price:0.30},
+  {name:"Auqib Nabi Dar", price:0.30},
+  {name:"Pathum Nissanka", price:0.30},
+  {name:"David Miller", price:0.30},
+  {name:"Ben Duckett", price:0.30},
+  {name:"Lungi Ngidi", price:0.30},
+  {name:"Kyle Jamieson", price:0.30},
+  {name:"Prithvi Shaw", price:0.30},
+  {name:"Sahil Parakh", price:0.30},
+  {name:"Yashasvi Jaiswal", price:0.30},
+  {name:"Dhruv Jurel", price:0.30},
+  {name:"Riyan Parag", price:0.30},
+  {name:"Jofra Archer", price:0.30},
+  {name:"Shimron Hetmyer", price:0.30},
+  {name:"Tushar Deshpande", price:0.30},
+  {name:"Sandeep Sharma", price:0.30},
+  {name:"Nandre Burger", price:0.30},
+  {name:"Kwena Maphaka", price:0.30},
+  {name:"Vaibhav Suryavanshi", price:0.30},
+  {name:"Shubham Dubey", price:0.30},
+  {name:"Yudhvir Singh", price:0.30},
+  {name:"Lhuan‑dre Pretorius", price:0.30},
+  {name:"Ravi Bishnoi", price:0.30},
+  {name:"Adam Milne", price:0.30},
+  {name:"Sushant Mishra", price:0.30},
+  {name:"Ravi Singh", price:0.30},
+  {name:"Yash Raj Punja", price:0.30},
+  {name:"Vignesh Puthur", price:0.30},
+  {name:"Brijesh Sharma", price:0.30},
+  {name:"Kuldeep Sen", price:0.30},
+  {name:"Donovan Ferreira", price:0.30},
+  {name:"Ravindra Jadeja", price:0.30},
+  {name:"Sam Curran", price:0.30},
+  {name:"Arshdeep Singh", price:0.30},
+  {name:"Azmatullah Omarzai", price:0.30},
+  {name:"Harpreet Brar", price:0.30},
+  {name:"Lockie Ferguson", price:0.30},
+  {name:"Marco Jansen", price:0.30},
+  {name:"Marcus Stoinis", price:0.30},
+  {name:"Mitch Owen", price:0.30},
+  {name:"Musheer Khan", price:0.30},
+  {name:"Nehal Wadhera", price:0.30},
+  {name:"Prabhsimran Singh", price:0.30},
+  {name:"Pyla Avinash", price:0.30},
+  {name:"Shashank Singh", price:0.30},
+  {name:"Shreyas Iyer", price:0.30},
+  {name:"Suryansh Shedge", price:0.30},
+  {name:"Vishnu Vinod", price:0.30},
+  {name:"Vyshak Vijaykumar", price:0.30},
+  {name:"Yash Thakur", price:0.30},
+  {name:"Xavier Bartlett", price:0.30},
+  {name:"Cooper Connolly", price:0.30},
+  {name:"Ben Dwarshuis", price:0.30},
+  {name:"Heinrich Klaasen", price:0.30},
+  {name:"Pat Cummins", price:0.30},
+  {name:"Travis Head", price:0.30},
+  {name:"Abhishek Sharma", price:0.30},
+  {name:"Ishan Kishan", price:0.30},
+  {name:"Nitish Kumar Reddy", price:0.30},
+  {name:"Harshal Patel", price:0.30},
+  {name:"Brydon Carse", price:0.30},
+  {name:"Jaydev Unadkat", price:0.30},
+  {name:"Eshan Malinga", price:0.30},
+  {name:"Liam Livingstone", price:0.30},
+  {name:"Jack Edwards", price:0.30},
+  {name:"Salil Arora", price:0.30},
+  {name:"Shivam Mavi", price:0.30},
+  {name:"Shivang Kumar", price:0.30},
+  {name:"Krains Fuletra", price:0.30},
+  {name:"Onkar Tukaram Tarmale", price:0.30},
+  {name:"Sakib Hussain", price:0.30},
+  {name:"Amit Kumar", price:0.30},
+  {name:"Praful Hinge", price:0.30},
+  {name:"Zeeshan Ansari", price:0.30},
+  {name:"Rishabh Pant", price:0.30},
+  {name:"Nicholas Pooran", price:0.30},
+  {name:"Ayush Badoni", price:0.30},
+  {name:"Aiden Markram", price:0.30},
+  {name:"Mitchell Marsh", price:0.30},
+  {name:"Himmat Singh", price:0.30},
+  {name:"Matthew Breetzke", price:0.30},
+  {name:"Shahbaz Ahmed", price:0.30},
+  {name:"Arshin Kulkarni", price:0.30},
+  {name:"Mayank Yadav", price:0.30},
+  {name:"Avesh Khan", price:0.30},
+  {name:"Mohammed Shami", price:0.30},
+  {name:"Mohsin Khan", price:0.30},
+  {name:"Digvesh Rathi", price:0.30},
+  {name:"Prince Yadav", price:0.30},
+  {name:"Akash Singh", price:0.30},
+  {name:"Manimaran Siddharth", price:0.30},
+  {name:"Josh Inglis", price:0.30},
+  {name:"Wanindu Hasaranga", price:0.30},
+  {name:"Anrich Nortje", price:0.30},
+  {name:"Mukul Choudhary", price:0.30},
+  {name:"Naman Tiwari", price:0.30},
+  {name:"Akshat Raghuwanshi", price:0.30},
+  {name:"Shubman Gill", price:0.30},
+  {name:"Jos Buttler", price:0.30},
+  {name:"Sai Sudharsan", price:0.30},
+  {name:"Washington Sundar", price:0.30},
+  {name:"Rahul Tewatia", price:0.30},
+  {name:"Shahrukh Khan", price:0.30},
+  {name:"Mohammed Siraj", price:0.30},
+  {name:"Kagiso Rabada", price:0.30},
+  {name:"Prasidh Krishna", price:0.30},
+  {name:"Rashid Khan", price:0.30},
+  {name:"Sai Kishore", price:0.30},
+  {name:"Gurnoor Singh Brar", price:0.30},
+  {name:"Ishant Sharma", price:0.30},
+  {name:"Jayant Yadav", price:0.30},
+  {name:"Kumar Kushagra", price:0.30},
+  {name:"Anuj Rawat", price:0.30},
+  {name:"Nishant Sindhu", price:0.30}
+];
+
+
+    players.sort(() => Math.random() - 0.5); // Shuffle players
+
+    let index = 0;
+    let bidAmount = players[0].price;
+    let highestTeam = null;
+    let timer;
+    let countdown = 5;
+
+    let purse = { MI:120, CSK:120, RCB:120, SRH:120, KKR:120, DC:120, GT:120, LSG:120, PK:120, RR:120 };
+    let unsoldPlayers = [];
+    let teamPlayers = { MI:[], CSK:[], RCB:[], SRH:[], KKR:[], DC:[], GT:[], LSG:[], PK:[], RR:[] };
+
+    function updateUI(){
+      document.getElementById("playerName").innerText = players[index].name;
+      document.getElementById("basePrice").innerText = players[index].price;
+      document.getElementById("currentBid").innerText = bidAmount.toFixed(2);
+      updateTeamSquads();
+      updateUnsoldList();
+    }
+
+    function bid(team){
+      if(highestTeam === team){
+        alert(team + " is already leading the bid!");
+        return;
+      }
+      if(purse[team] < bidAmount + 0.25){
+        alert(team + " doesn't have enough purse!");
+        return;
+      }
+      bidAmount += 0.25;
+      highestTeam = team;
+      document.getElementById("status").innerText = team + " bidding...";
+      updateUI();
+      startTimer(); // restart countdown
+    }
+
+    function startTimer(){
+      clearInterval(timer);
+      countdown = 5;
+      timer = setInterval(()=>{
+        countdown--;
+        if(countdown==3 && highestTeam) document.getElementById("status").innerText="Going Once...";
+        if(countdown==2 && highestTeam) document.getElementById("status").innerText="Going Twice...";
+        if(countdown==0){
+          clearInterval(timer);
+          soldPlayer();
+        }
+      },1000);
+    }
+
+    function soldPlayer(){
+      if(!highestTeam){
+        document.getElementById("status").innerText="Unsold!";
+        unsoldPlayers.push(players[index].name);
+      } else {
+        purse[highestTeam] -= bidAmount;
+        document.getElementById(highestTeam).innerText = purse[highestTeam].toFixed(2);
+        document.getElementById("status").innerText = "SOLD to " + highestTeam + " 🎉";
+        teamPlayers[highestTeam].push(players[index].name + " (₹" + bidAmount.toFixed(2) + "Cr)");
+      }
+      updateUI();
+
+      setTimeout(() => {
+        nextPlayer();
+      }, 3000);
+    }
+
+    function nextPlayer(){
+      index++;
+      if(index >= players.length){
+        alert("Auction Finished!");
+        return;
+      }
+      bidAmount = players[index].price;
+      highestTeam = null;
+      document.getElementById("status").innerText="New Player!";
+      updateUI();
+      startTimer();
+    }
+
+    function updateUnsoldList(){
+      const ul = document.getElementById("unsoldList");
+      ul.innerHTML = "";
+      unsoldPlayers.forEach(p => {
+        const li = document.createElement("li");
+        li.textContent = p;
+        ul.appendChild(li);
+      });
+    }
+
+    function updateTeamSquads(){
+      const ul = document.getElementById("teamSquads");
+      ul.innerHTML = "";
+      for(let team in teamPlayers){
+        if(teamPlayers[team].length > 0){
+          const li = document.createElement("li");
+          li.textContent = team + ": " + teamPlayers[team].join(", ");
+          ul.appendChild(li);
+        }
+      }
+    }
+
+    function showTeamPlayers(){
+      const team = document.getElementById("teamSelect").value;
+      const ul = document.getElementById("teamSquads");
+      ul.innerHTML = "";
+      if(team && teamPlayers[team].length > 0){
+        const li = document.createElement("li");
+        li.textContent = team + ": " + teamPlayers[team].join(", ");
+        ul.appendChild(li);
+      } else if(team){
+        const li = document.createElement("li");
+        li.textContent = team + ": No players yet";
+        ul.appendChild(li);
+      } else {
+        updateTeamSquads();
+      }
+    }
+
+    function clearTeamView(){
+      document.getElementById("teamSelect").value = "";
+      updateTeamSquads();
+    }
+
+    // Initialize first player
+    updateUI();
+    startTimer();
+  </script>
+</body>
+</html>
